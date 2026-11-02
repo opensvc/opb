@@ -6,7 +6,8 @@ OPBROOT="${OPBDOCKER}/.."
 cd ${OPBDOCKER} || exit 1
 
 . ${OPBROOT}/environment.sh
-set -x
+# shell trace on demand: OPB_DEBUG=1
+if [ -n "${OPB_DEBUG:-}" ] ; then set -x ; fi
 [[ -z $NAME ]] && {
 	echo "$0: variable NAME is not defined"
 	exit 1
@@ -35,7 +36,7 @@ echo
 }
 
 TIMESTAMP=$(date --utc +%Y%m%d%H%M%S)
-echo "${TIMESTAMP} docker run -e OSVC_CODE_TO_BUILD=${CODE} -e OSVCDIST=${NAME} -e OSVCREPO=$LREPO -e OSVC_RELEASE_NAME=${RELEASE_NAME} -e OSVC_PRERELEASE=${PRERELEASE} -v ${OPBROOT}/tools:/tools --rm $NAME:pkgbuild build" >> $0.log
+echo "${TIMESTAMP} docker run -e OSVC_CODE_TO_BUILD=${CODE} -e OSVCDIST=${NAME} -e OSVCREPO=$LREPO -e OSVC_RELEASE_NAME=${RELEASE_NAME} -e OSVC_PRERELEASE=${PRERELEASE} -v ${OPBROOT}/tools:/tools --rm $NAME:pkgbuild build" | tee -a $0.log
 
 docker run -e OSVC_CODE_TO_BUILD=${CODE} -e OSVCDIST=${NAME} -e OSVCREPO=$LREPO -e OSVC_RELEASE_NAME=${RELEASE_NAME} -e OSVC_PRERELEASE=${PRERELEASE} -v ${OPBROOT}/tools:/tools --rm $NAME:pkgbuild build || {
     echo "$0: error while trying to build package"

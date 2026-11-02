@@ -2,7 +2,8 @@
 #
 #
 set -a
-set -x 
+# shell trace on demand: OPB_DEBUG=1
+if [ -n "${OPB_DEBUG:-}" ] ; then set -x ; fi
 opbscripts="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 opbroot="${opbscripts}/.."
 pkgroot="${opbroot}/tools/out"
