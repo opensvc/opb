@@ -87,8 +87,33 @@ function publish_rpm()
     }
 }
 
+# The webapp is released apart, in the prod repositories: a lab repository
+# emptied for a run gets the last release from the prod repository. The
+# noarch rpm is served from the x86_64 repository.
+function copy_rpm_webapp()
+{
+    [ -n "${TARGETREPOENV:-}" ] && [ -z "${RELEASE_NAME:-}" ] || return 0
+    local src=prod${DEVREPO#dev}
+    [ "$LREPO" != "$src" ] || return 0
+    local dir=/data/rpm/$LREPO/x86_64
+    ssh -q repoadmv2 "ls $dir/opensvc-webapp-*.rpm >/dev/null 2>&1" && return 0
+    local rpm=$(ssh -q repoadmv2 "cd /data/rpm/$src/x86_64 && ls -1 opensvc-webapp-*.rpm" | sort -V | tail -1)
+    if [ -z "$rpm" ] ; then
+        echo "$0: no opensvc-webapp in $src"
+        return 1
+    fi
+    local opts=""
+    [[ $QANAME == "rhel7" ]] && opts="--compatibility"
+    echo "Copying $rpm from $src to $LREPO"
+    ssh -q repoadmv2 "cp /data/rpm/$src/x86_64/$rpm $dir/ && createrepo_c $opts --update $dir && gpg --yes -a --detach-sign --default-key \$GNUPGKEYID $dir/repodata/repomd.xml" || {
+        echo "$0: unable to copy $rpm from $src to $LREPO"
+        return 1
+    }
+}
+
 function publish_rpm_v2()
 {
+    copy_rpm_webapp || return 1
     cd $pkgdir && {
         for manifest in $(ls -1 *.$pkgsuffix)
         do
