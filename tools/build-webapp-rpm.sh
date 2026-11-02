@@ -95,7 +95,7 @@ EOF
 ## %define _rpmfilename $RPMFNAME
 
 function build_rpm {
-    rpmbuild -vvv --debug --define "_topdir $RPMBUILDTOP" --clean -bb $SPECFILE
+    run_rpmbuild $ROOTSCRIPTS/webapp-tmp/rpmbuild-${OSVCDIST}.log --define "_topdir $RPMBUILDTOP" --clean -bb $SPECFILE
     ret=$?
 echo
     echo "rpmbuild ret code <$ret>"

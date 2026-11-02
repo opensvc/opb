@@ -236,7 +236,7 @@ EOF
 
 function build_rpm {
     #rpmbuild --debug --define "osvc_chrootpkg $CHROOTPKG" --define "_topdir $ROOTSCRIPTS/tmp/rpmbuild/${OSVCDIST}" --clean -ba $SPECFILE
-    rpmbuild -vvv --debug --define "_topdir $ROOTSCRIPTS/tmp/rpmbuild/${OSVCDIST}" --clean -ba $SPECFILE
+    run_rpmbuild $ROOTSCRIPTS/tmp/rpmbuild-${OSVCDIST}.log --define "_topdir $ROOTSCRIPTS/tmp/rpmbuild/${OSVCDIST}" --clean -ba $SPECFILE
     ret=$?
 echo
     echo "rpmbuild ret code <$ret>"

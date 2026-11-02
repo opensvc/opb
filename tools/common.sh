@@ -262,6 +262,27 @@ function setup_gpg_repo() {
     echo "cert-digest-algo SHA256" >> ~/.gnupg/gpg.conf
 }
 
+# Run rpmbuild with its whole output in a log file. A successful build
+# prints the packages written, the warnings and the %check results, a
+# failed one the end of the log.
+#   run_rpmbuild <log> <rpmbuild args...>
+function run_rpmbuild() {
+    local log=$1 ret
+    shift
+    mkdir -p "$(dirname "$log")"
+    echo "rpmbuild $*"
+    echo "full output in $log"
+    rpmbuild "$@" >"$log" 2>&1
+    ret=$?
+    if [ $ret -eq 0 ] ; then
+        grep -E '^(Wrote:|warning:|PASS|FAIL)' "$log"
+    else
+        echo "rpmbuild failed, last lines of $log:"
+        tail -n 50 "$log"
+    fi
+    return $ret
+}
+
 ### main  ###
 
 # refresh git repo content
