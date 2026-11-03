@@ -52,7 +52,8 @@ Section: admin
 Priority: optional
 Architecture: any
 Depends: \${misc:Depends},
-         \${shlibs:Depends}
+         \${shlibs:Depends},
+         nftables
 Built-Using: \${misc:Built-Using}
 Recommends: sg3-utils, bash-completion, opensvc-client, opensvc-webapp
 Provides: opensvc
