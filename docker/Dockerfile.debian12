@@ -23,7 +23,7 @@ RUN curl -sSfL https://github.com/CycloneDX/cyclonedx-cli/releases/download/$OSV
 
 RUN curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /opt/syft
 
-RUN cd /opt/opensvc && GOPATH=/opt/gopath /opt/go/bin/go get ./cmd/om ./cmd/ox ./util/compobj
+RUN cd /opt/opensvc && GOPATH=/opt/gopath /opt/go/bin/go get ./cmd/om ./cmd/ox
 
 FROM debian:12
 

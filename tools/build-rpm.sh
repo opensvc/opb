@@ -58,7 +58,6 @@ License: ASL 2.0
 %define _binary_payload w9.gzdio
 %define osvc_server_binary_name om
 %define osvc_client_binary_name ox
-%define osvc_compobj_binary_name compobj
 %define debug_package %{nil}
 %define _enable_debug_packages 0
 %global completions_dir %( pkg-config --variable=completionsdir bash-completion )
@@ -96,7 +95,6 @@ echo ${TAG} > util/version/text/VERSION
 %build
 make om
 make ox
-make compobj
 strip --strip-all bin/*
 
 %check
@@ -127,15 +125,9 @@ mkdir -p %{buildroot}%{_localstatedir}/lib/opensvc
 # /var/log/opensvc
 mkdir -p %{buildroot}%{_localstatedir}/log/opensvc
 
-# /usr/lib/opensvc
-mkdir -p %{buildroot}%{_libdir}/opensvc
-install -Dpm 0755 bin/%{osvc_compobj_binary_name} %{buildroot}%{_libdir}/opensvc/%{osvc_compobj_binary_name}
-install -Dpm 0755 bin/%{osvc_compobj_binary_name} $ROOTSCRIPTS/out/${OSVCDIST}/%{osvc_compobj_binary_name}.${OSVCDIST}
-
 # /usr/share/opensvc/compliance
+# om node compliance update installs there the modules of the collector
 mkdir -p %{buildroot}%{_datadir}/opensvc/compliance
-cd %{buildroot}%{_libdir}/opensvc; ./%{osvc_compobj_binary_name} -r -i ../../share/opensvc/compliance
-find %{buildroot}%{_datadir}/opensvc/compliance
 
 # /usr/share/bash-completion/completions/o[m|x]
 mkdir -p %{buildroot}%{completions_dir}
@@ -215,9 +207,7 @@ fi
 %{completions_dir}/%{osvc_server_binary_name}
 %{_datadir}/doc/opensvc
 %{_datadir}/opensvc
-%{_libdir}/opensvc
 %attr(0755, root, root) %{_bindir}/%{osvc_server_binary_name}
-%attr(0755, root, root) %{_libdir}/opensvc/%{osvc_compobj_binary_name}
 %{_unitdir}/opensvc-server.service
 %dir %{_unitdir}/opensvc.slice.d
 %{_unitdir}/opensvc.slice.d/10-opensvc-server.conf

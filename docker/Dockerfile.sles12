@@ -14,7 +14,7 @@ RUN curl --silent --output go.tar.gz -L $OSVC_GOLANG_URL && \
     rm -f go.tar.gz && \
     mkdir /opt/gopath
 
-RUN cd /opt/opensvc && GOPATH=/opt/gopath /opt/go/bin/go get ./cmd/om ./cmd/ox ./util/compobj
+RUN cd /opt/opensvc && GOPATH=/opt/gopath /opt/go/bin/go get ./cmd/om ./cmd/ox
 
 FROM registry.suse.com/suse/sles12sp5
 

@@ -114,7 +114,6 @@ function gen_install {
     cat - <<-EOF >$DEBIANFILESDIR/opensvc-server.install
 #!/usr/bin/dh-exec
 bin/om => /usr/bin/om
-bin/compobj => /usr/lib/opensvc/compobj
 debian/opensvc-slice.conf => /usr/lib/systemd/system/opensvc.slice.d/10-opensvc-server.conf
 debian/opensvc-slice.conf => /usr/lib/systemd/system/opensvc-.slice.d/10-opensvc-server.conf
 EOF
@@ -133,7 +132,7 @@ etc/opensvc
 var/lib/opensvc
 var/log/opensvc
 usr/share/opensvc/html
-usr/lib/opensvc
+usr/share/opensvc/compliance
 EOF
 
 }
