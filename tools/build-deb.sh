@@ -131,7 +131,6 @@ function gen_dirs {
 etc/opensvc
 var/lib/opensvc
 var/log/opensvc
-usr/share/opensvc/html
 usr/share/opensvc/compliance
 EOF
 

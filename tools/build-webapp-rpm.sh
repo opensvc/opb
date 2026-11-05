@@ -84,6 +84,7 @@ mkdir -p %{buildroot}/usr/share/opensvc/html
 install -m 0644 index.html %{buildroot}/usr/share/opensvc/html/index.html
 
 %files
+%dir /usr/share/opensvc/html
 /usr/share/opensvc/html/index.html
 
 %changelog

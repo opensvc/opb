@@ -137,9 +137,6 @@ mkdir -p %{buildroot}%{completions_dir}
 # /usr/share/doc/opensvc
 mkdir -p %{buildroot}%{_datadir}/doc/opensvc
 
-# /usr/share/opensvc/html
-mkdir -p %{buildroot}%{_datadir}/opensvc/html
-
 %pre
 
 %pre server
@@ -206,7 +203,8 @@ fi
 %{_localstatedir}/log/opensvc
 %{completions_dir}/%{osvc_server_binary_name}
 %{_datadir}/doc/opensvc
-%{_datadir}/opensvc
+%dir %{_datadir}/opensvc
+%{_datadir}/opensvc/compliance
 %attr(0755, root, root) %{_bindir}/%{osvc_server_binary_name}
 %{_unitdir}/opensvc-server.service
 %dir %{_unitdir}/opensvc.slice.d
