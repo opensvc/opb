@@ -146,6 +146,12 @@ if [ \$1 -eq 1 ]; then
         echo "opensvc v2 is active. add witness flag."
         touch /run/opensvc_v2_was_running
     fi
+    # like the deb preinst: no orchestration before the config migration
+    # and om cluster thaw, whether the v2 agent runs or not
+    if rpm -q opensvc >/dev/null 2>&1 && [ -d /var/lib/opensvc/node ]; then
+        echo "migration from opensvc v2: freezing node"
+        touch /var/lib/opensvc/node/frozen
+    fi
 fi
 
 %post server
