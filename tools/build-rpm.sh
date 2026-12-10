@@ -140,17 +140,22 @@ mkdir -p %{buildroot}%{_datadir}/doc/opensvc
 %pre
 
 %pre server
-# check if v2 is running
+# check if v2 is running: a running v2 agent is the migration of a cluster node
 if [ \$1 -eq 1 ]; then
     if systemctl is-active opensvc-agent.service >/dev/null 2>&1; then
         echo "opensvc v2 is active. add witness flag."
         touch /run/opensvc_v2_was_running
-    fi
-    # like the deb preinst: no orchestration before the config migration
-    # and om cluster thaw, whether the v2 agent runs or not
-    if rpm -q opensvc >/dev/null 2>&1 && [ -d /var/lib/opensvc/node ]; then
-        echo "migration from opensvc v2: freezing node"
-        touch /var/lib/opensvc/node/frozen
+        # like the deb preinst: no orchestration before the config migration
+        # and om cluster thaw
+        if [ -d /var/lib/opensvc/node ]; then
+            echo "migration from opensvc v2: freezing node"
+            touch /var/lib/opensvc/node/frozen
+        fi
+        # keep the boot setting of the v2 agent for the v3 daemon
+        if systemctl is-enabled opensvc-agent.service >/dev/null 2>&1; then
+            echo "opensvc v2 is enabled. add witness flag."
+            touch /run/opensvc_v2_was_enabled
+        fi
     fi
 fi
 
@@ -178,7 +183,12 @@ if [ -f /run/opensvc_v2_was_running ]; then
     echo "OpenSVC v2 to v3 migration ongoing..."
 
     systemctl daemon-reload >/dev/null 2>&1 || :
-    systemctl enable --now opensvc-server.service >/dev/null 2>&1 || :
+    if [ -f /run/opensvc_v2_was_enabled ]; then
+        systemctl enable --now opensvc-server.service >/dev/null 2>&1 || :
+    else
+        systemctl start opensvc-server.service >/dev/null 2>&1 || :
+    fi
+    rm -f /run/opensvc_v2_was_enabled || :
 
     if [ -d /usr/share/opensvc/opensvc ]; then
         echo "Cleaning up legacy /usr/share/opensvc/opensvc"
