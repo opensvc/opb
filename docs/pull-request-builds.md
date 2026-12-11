@@ -116,7 +116,6 @@ docker/pr-gate.sh: trusted author
 docker/pr-gate.sh: branch in opensvc/om3
 docker/pr-gate.sh: head commit approved by the review of: <login>
 docker/pr-gate.sh: head commit build approved by the /build comment of: <login>
-docker/pr-gate.sh: head commit approved by PR_APPROVED_SHA
 ```
 
 ## How it works
@@ -146,17 +145,12 @@ build code already in opensvc/om3.
 
 ## For operators
 
-### Approving from the build host
+### No approval outside GitHub
 
-On the build host, an operator can approve the head commit of a pull
-request with `PR_APPROVED_SHA`, without a GitHub review or comment:
-
-```
-env PR_APPROVED_SHA=<head commit id> NAME=<distro> CODE=pull/<number> \
-    /home/builder/opb/docker/rundeck-build-publish.sh
-```
-
-The Rundeck build job does not expose `PR_APPROVED_SHA` yet.
+A build is approved only on GitHub, by a review or a `/build` comment of
+a member: the approval is visible in the pull request, and nobody can
+approve a build without being a member on GitHub. There is no build host
+or Rundeck setting to approve a pull request.
 
 ### Checking a pull request by hand
 
@@ -171,7 +165,6 @@ GH_TOKEN=... docker/pr-gate.sh <number>; echo rc=$?
 | variable          | default                  | use                                  |
 |-------------------|--------------------------|--------------------------------------|
 | `GH_TOKEN`        | (required)               | GitHub token of a member of the organization, see "The GitHub token" |
-| `PR_APPROVED_SHA` | (unset)                  | head commit approved by an operator  |
 | `PR_GATE_REPO`    | `opensvc/om3`            | repository of the pull requests      |
 | `PR_GATE_API`     | `https://api.github.com` | GitHub API url (tests)               |
 
