@@ -17,6 +17,12 @@
 - ready to use development environment for specific distro troubleshoot
 - package build from any git commit id, git branch, github pull request
 
+## pull request builds
+- the build of an opensvc/om3 pull request runs its code next to the package signing key
+- pull requests of owners, members and collaborators are built automatically
+- the others need the approval of their head commit by a member: a github review "Approve", or a "/build <commit id>" comment
+- see [docs/pull-request-builds.md](docs/pull-request-builds.md)
+
 ## prerequisites
 - docker/podman
 - for enterprise grade distribution, credentials are needed for register
