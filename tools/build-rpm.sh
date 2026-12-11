@@ -140,22 +140,27 @@ mkdir -p %{buildroot}%{_datadir}/doc/opensvc
 %pre
 
 %pre server
+# witness flags left by an aborted transaction must not act on a later one
+# (opensvc_v2_was_running: the former name of opensvc_v2_was_active)
+rm -f /run/opensvc_v2_was_active /run/opensvc_v2_was_enabled /run/opensvc_v2_was_running
 # check if v2 is running: a running v2 agent is the migration of a cluster node
 if [ \$1 -eq 1 ]; then
     if systemctl is-active opensvc-agent.service >/dev/null 2>&1; then
-        echo "opensvc v2 is active. add witness flag."
-        touch /run/opensvc_v2_was_running
+        echo "opensvc-server: migration from a running opensvc v2 agent"
+        touch /run/opensvc_v2_was_active
         # like the deb preinst: no orchestration before the config migration
         # and om cluster thaw
         if [ -d /var/lib/opensvc/node ]; then
-            echo "migration from opensvc v2: freezing node"
+            echo "opensvc-server: node frozen until 'om cluster thaw'"
             touch /var/lib/opensvc/node/frozen
         fi
         # keep the boot setting of the v2 agent for the v3 daemon
-        if systemctl is-enabled opensvc-agent.service >/dev/null 2>&1; then
-            echo "opensvc v2 is enabled. add witness flag."
+        # the string: the exit code is 0 for static, alias, enabled-runtime too
+        if [ "\$(systemctl is-enabled opensvc-agent.service 2>/dev/null)" = enabled ]; then
             touch /run/opensvc_v2_was_enabled
         fi
+    elif rpm -q opensvc >/dev/null 2>&1; then
+        echo "opensvc-server: opensvc v2 agent not running: no migration, node not frozen, opensvc-server not enabled, not started"
     fi
 fi
 
@@ -171,7 +176,7 @@ fi
 if [ \$1 -eq 0 ]; then
     # complete package uninstall
     if [ -L /usr/share/opensvc/bin/om ]; then
-        echo "Removing compatibility symlink /usr/share/opensvc/bin/om"
+        echo "opensvc-server: removing compatibility symlink /usr/share/opensvc/bin/om"
         rm -f /usr/share/opensvc/bin/om || :
     fi
     rmdir /usr/share/opensvc/bin >/dev/null 2>&1 || :
@@ -179,19 +184,23 @@ if [ \$1 -eq 0 ]; then
 fi
 
 %posttrans server
-if [ -f /run/opensvc_v2_was_running ]; then
-    echo "OpenSVC v2 to v3 migration ongoing..."
-
+if [ -f /run/opensvc_v2_was_active ]; then
     systemctl daemon-reload >/dev/null 2>&1 || :
     if [ -f /run/opensvc_v2_was_enabled ]; then
-        systemctl enable --now opensvc-server.service >/dev/null 2>&1 || :
+        if systemctl enable --now opensvc-server.service >/dev/null 2>&1; then
+            echo "opensvc-server: enabled and started"
+        else
+            echo "opensvc-server: warning: enable and start failed, see 'systemctl status opensvc-server'"
+        fi
+    elif systemctl start opensvc-server.service >/dev/null 2>&1; then
+        echo "opensvc-server: started, not enabled at boot (opensvc-agent was not enabled)"
     else
-        systemctl start opensvc-server.service >/dev/null 2>&1 || :
+        echo "opensvc-server: warning: start failed, see 'systemctl status opensvc-server'"
     fi
     rm -f /run/opensvc_v2_was_enabled || :
 
     if [ -d /usr/share/opensvc/opensvc ]; then
-        echo "Cleaning up legacy /usr/share/opensvc/opensvc"
+        echo "opensvc-server: cleaning up legacy /usr/share/opensvc/opensvc"
         rm -rf /usr/share/opensvc/opensvc /usr/share/opensvc/bin/init || :
     fi
 
@@ -200,13 +209,13 @@ if [ -f /run/opensvc_v2_was_running ]; then
     mkdir -p /usr/share/opensvc/bin
     ln -sf %{_bindir}/om /usr/share/opensvc/bin/om
 
-    rm -f /run/opensvc_v2_was_running || :
+    rm -f /run/opensvc_v2_was_active || :
 fi
 
 # remove legacy om bash function
 if [ -f /etc/profile.d/opensvc.sh ]; then
     grep -q '/usr/share/opensvc/bin/om' /etc/profile.d/opensvc.sh && {
-        echo "Deleting legacy v2 /etc/profile.d/opensvc.sh"
+        echo "opensvc-server: deleting legacy v2 /etc/profile.d/opensvc.sh"
         rm -f /etc/profile.d/opensvc.sh || :
     } || :
 fi
