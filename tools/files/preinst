@@ -2,18 +2,56 @@
 set -e
 export LC_ALL=C
 #set -x
+# fd 3: the terminal of the sysadmin, the rest goes to the log
+exec 3>&2
 exec > /var/log/opensvc.v3.preinst.log 2>&1
+# say: a message for the sysadmin, the same text as the rpm scriptlets, logged too
+say() { echo "opensvc-server: $*"; echo "opensvc-server: $*" >&3 || :; }
+
+# v2_stopped_by_removal: the v2 daemon stopped (last_shutdown) during the
+# removal of the v2 package by this install (its last start in dpkg.log:
+# "remove opensvc" with apt, "status half-configured opensvc" with dpkg -i)
+v2_stopped_by_removal() {
+    [ -f /var/lib/opensvc/last_shutdown ] || return 1
+    t=$(grep -E ' (remove|status half-configured) opensvc:all ' /var/log/dpkg.log 2>/dev/null | tail -n 1 | cut -c1-19)
+    [ -n "$t" ] || return 1
+    [ "$(stat -c %Y /var/lib/opensvc/last_shutdown)" -ge "$(date -d "$t" +%s)" ]
+}
 
 case "$1" in
     install)
-        if dpkg-query -s opensvc 2>/dev/null | grep ^Status | grep -q "deinstall ok config-files"; then
-            echo "preinst: migration from opensvc to opensvc-server"
-	    echo "preinst: freezing node"
-            touch /var/lib/opensvc/node/frozen
-	    test -f /etc/bash_completion.d/opensvc.sh && rm -f /etc/bash_completion.d/opensvc.sh
-	    touch /var/lib/opensvc/migration.from.opensvc.v2
-	    ls -la /var/lib/opensvc/
-        fi
+        # a witness left by an aborted install must not act on this one
+        # (migration.from.opensvc.v2: the former name of opensvc_v2_was_active)
+        rm -f /run/opensvc_v2_was_active /var/lib/opensvc/migration.from.opensvc.v2
+        # $2: the version of an opensvc-server removed but not purged, a
+        # reinstall of v3, not a migration
+        case "$2:$(dpkg-query -W -f='${Status}' opensvc 2>/dev/null)" in
+            ?*:*|:|:*not-installed)
+                ;;
+            *)
+                # The v2 prerm stops the agent before this preinst, with apt
+                # (v2 already config-files) as with dpkg -i (v2 half-installed),
+                # so whether it was active can not be asked to systemd here.
+                # The v2 daemon writes last_shutdown when it stops: newer than
+                # the start of the v2 removal in dpkg.log, the removal stopped
+                # a running agent, and this is the migration of a live node.
+                # Same witness as the rpm, opensvc_v2_was_active. No
+                # opensvc_v2_was_enabled: apt has deleted the unit already,
+                # and the upgrade preflight requires it enabled.
+                test -f /etc/bash_completion.d/opensvc.sh && rm -f /etc/bash_completion.d/opensvc.sh
+                if v2_stopped_by_removal; then
+                    say "migration from a running opensvc v2 agent"
+                    touch /run/opensvc_v2_was_active
+                    if [ -d /var/lib/opensvc/node ]; then
+                        say "node frozen until 'om cluster thaw'"
+                        touch /var/lib/opensvc/node/frozen
+                    fi
+                    ls -la /var/lib/opensvc/
+                else
+                    say "opensvc v2 agent not running: no migration, node not frozen, opensvc-server not enabled, not started"
+                fi
+                ;;
+        esac
         ;;
     upgrade)
         echo "preinst: updating opensvc-server"

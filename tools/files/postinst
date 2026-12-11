@@ -2,17 +2,25 @@
 set -e
 export LC_ALL=C
 #set -x
+# fd 3: the terminal of the sysadmin, the rest goes to the log
+exec 3>&2
 exec > /var/log/opensvc.v3.postinst.log 2>&1
+# say: a message for the sysadmin, the same text as the rpm scriptlets, logged too
+say() { echo "opensvc-server: $*"; echo "opensvc-server: $*" >&3 || :; }
 
 case "$1" in
     configure)
         if dpkg -s opensvc 2>/dev/null | grep ^Status | grep -q "deinstall ok config-files"; then
             echo "postinst: migration from opensvc to opensvc-server"
         fi
-        if [ -f /var/lib/opensvc/migration.from.opensvc.v2 ]; then
+        if [ -f /run/opensvc_v2_was_active ]; then
             echo "postinst: migration from opensvc confirmed (witness file)"
-            rm -f /var/lib/opensvc/migration.from.opensvc.v2
-	    systemctl enable --now opensvc-server
+            rm -f /run/opensvc_v2_was_active
+            if systemctl enable --now opensvc-server; then
+                say "enabled and started"
+            else
+                say "warning: enable and start failed, see 'systemctl status opensvc-server'"
+            fi
         fi
 	mkdir -p /usr/share/opensvc/bin
         if [ ! -f /usr/share/opensvc/bin/om ] || [ -L /usr/share/opensvc/bin/om ]; then
