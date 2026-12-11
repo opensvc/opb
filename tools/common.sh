@@ -173,6 +173,31 @@ function get_current_commit() {
         echo $CID
 }
 
+# OSVC_PR_HEAD_SHA is the head commit the build host gate approved
+# (docker/pr-gate.sh): the merge commit to build must merge this commit,
+# and not a newer one pushed since. github updates the merge ref a few
+# seconds after a push: fetch it again for a while before giving up.
+function check_pull_request_head() {
+    [[ -z ${OSVC_PR_HEAD_SHA:-} ]] && {
+        echo "OSVC_PR_HEAD_SHA is not set: pull request head not checked"
+        return 0
+    }
+    local head i
+    for i in 1 2 3 4 5 6
+    do
+        head=$(git rev-parse FETCH_HEAD^2 2>/dev/null)
+        [[ $head == "$OSVC_PR_HEAD_SHA" ]] && {
+            echo "pull request head $head is the approved commit"
+            return 0
+        }
+        echo "pull request merge ref head is '$head', not the approved ${OSVC_PR_HEAD_SHA}, fetching again in 10s"
+        sleep 10
+        git fetch origin +refs/pull/$PULLREQUESTID/merge || return 1
+    done
+    echo "pull request head is not the approved commit ${OSVC_PR_HEAD_SHA}: build refused"
+    return 1
+}
+
 function checkout_pull_request() {
     is_pull_request $1 || return 0
     ISPULLREQUEST="true"
@@ -181,6 +206,7 @@ function checkout_pull_request() {
     cd ${OSVC} || return 1
     echo "git fetch origin +refs/pull/$PULLREQUESTID/merge ..."
     git fetch origin +refs/pull/$PULLREQUESTID/merge || return 1
+    check_pull_request_head || return 1
     echo "git checkout FETCH_HEAD..."
     git checkout FETCH_HEAD || return 1
     echo

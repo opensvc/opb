@@ -35,10 +35,21 @@ echo
 	exit 1
 }
 
-TIMESTAMP=$(date --utc +%Y%m%d%H%M%S)
-echo "${TIMESTAMP} docker run -e OSVC_CODE_TO_BUILD=${CODE} -e OSVCDIST=${NAME} -e OSVCREPO=$LREPO -e OSVC_RELEASE_NAME=${RELEASE_NAME} -e OSVC_PRERELEASE=${PRERELEASE} -v ${OPBROOT}/tools:/tools --rm $NAME:pkgbuild build" | tee -a $0.log
+# a pull request runs its code in the container, with the signing key:
+# build only the pull requests of trusted authors, and only the head
+# commit the gate saw (see pr-gate.sh)
+PR_HEAD_SHA=
+if [[ ${CODE:-} =~ ^pull/([1-9][0-9]*)$ ]] ; then
+    PR_HEAD_SHA=$(${OPBDOCKER}/pr-gate.sh ${BASH_REMATCH[1]}) || {
+        echo "$0: pull request build refused"
+        exit 1
+    }
+fi
 
-docker run -e OSVC_CODE_TO_BUILD=${CODE} -e OSVCDIST=${NAME} -e OSVCREPO=$LREPO -e OSVC_RELEASE_NAME=${RELEASE_NAME} -e OSVC_PRERELEASE=${PRERELEASE} -v ${OPBROOT}/tools:/tools --rm $NAME:pkgbuild build || {
+TIMESTAMP=$(date --utc +%Y%m%d%H%M%S)
+echo "${TIMESTAMP} docker run -e OSVC_CODE_TO_BUILD=${CODE} -e OSVC_PR_HEAD_SHA=${PR_HEAD_SHA} -e OSVCDIST=${NAME} -e OSVCREPO=$LREPO -e OSVC_RELEASE_NAME=${RELEASE_NAME} -e OSVC_PRERELEASE=${PRERELEASE} -v ${OPBROOT}/tools:/tools --rm $NAME:pkgbuild build" | tee -a $0.log
+
+docker run -e OSVC_CODE_TO_BUILD=${CODE} -e OSVC_PR_HEAD_SHA=${PR_HEAD_SHA} -e OSVCDIST=${NAME} -e OSVCREPO=$LREPO -e OSVC_RELEASE_NAME=${RELEASE_NAME} -e OSVC_PRERELEASE=${PRERELEASE} -v ${OPBROOT}/tools:/tools --rm $NAME:pkgbuild build || {
     echo "$0: error while trying to build package"
     exit 1
 }
