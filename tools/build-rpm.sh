@@ -250,6 +250,39 @@ $CHANGELOG
 EOF
 }
 
+# The spec installs the bash completions in the directory given by the
+# bash-completion pkg-config file. Without it (bash-completion-devel on
+# SUSE), the directory is empty and the completions land in /om and /ox.
+function check_completions_dir {
+    local dir=$(pkg-config --variable=completionsdir bash-completion 2>/dev/null)
+    [[ -n $dir ]] || {
+        echo "bash-completion completionsdir is empty: install pkg-config and the bash-completion pkg-config file in the ${OSVCDIST} image"
+        return 1
+    }
+    echo "bash completions dir: $dir"
+}
+
+# Highest glibc symbol version the packages may require, per distro whose
+# glibc changes during its life (SLES service packs). The build image must
+# be the oldest supported SP: a newer one makes the packages require a
+# newer glibc, and they no longer install on the older SPs.
+declare -A GLIBC_MAX=( [sles15]=2.31 )
+
+function check_glibc_max {
+    local max=${GLIBC_MAX[$OSVCDIST]:-}
+    local rpm req
+    for rpm in $RPMBUILDTOP/RPMS/$ARCH/*.rpm
+    do
+        req=$(rpm -qp --requires $rpm | grep -oE 'GLIBC_[0-9]+\.[0-9]+(\.[0-9]+)?' | sed 's/GLIBC_//' | sort -uV | tail -1)
+        echo "$(basename $rpm) requires glibc ${req:-(none)}, max ${max:-(not set)}"
+        [[ -z $max || -z $req ]] && continue
+        [[ $(printf '%s\n%s\n' "$req" "$max" | sort -V | tail -1) == "$max" ]] || {
+            echo "$(basename $rpm) requires glibc $req, newer than $max: check the ${OSVCDIST} image base"
+            return 1
+        }
+    done
+}
+
 function build_rpm {
     #rpmbuild --debug --define "osvc_chrootpkg $CHROOTPKG" --define "_topdir $ROOTSCRIPTS/tmp/rpmbuild/${OSVCDIST}" --clean -ba $SPECFILE
     run_rpmbuild $ROOTSCRIPTS/tmp/rpmbuild-${OSVCDIST}.log --define "_topdir $ROOTSCRIPTS/tmp/rpmbuild/${OSVCDIST}" --clean -ba $SPECFILE
@@ -264,7 +297,8 @@ echo
     which rpmlint >/dev/null 2>&1 && {
         find $RPMBUILDTOP -name \*.rpm | xargs -I @ -n1 sh -c 'echo -e "\n=> rpmlinting @"; sha256sum @; rpmlint @ ; echo'
     }
-    return $ret
+    [[ $ret -eq 0 ]] || return $ret
+    check_glibc_max
 }
 
 function check_gpg_sign()
@@ -355,6 +389,9 @@ set_rpmmacros
 
 echo "==> Preparing buildroot"
 prepare_rpmbuildtop || exit 1
+
+echo "==> Checking bash completions dir"
+check_completions_dir || exit 1
 
 echo "==> Preparing rpm specfile"
 gen_spec || exit 1

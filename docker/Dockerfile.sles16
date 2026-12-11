@@ -40,7 +40,8 @@ COPY --from=builder /opt/cyclonedx /usr/bin/cyclonedx
 COPY --from=builder /opt/syft/syft /usr/bin/syft
 
 RUN zypper --gpg-auto-import-keys refresh && \
-    zypper --gpg-auto-import-keys -n --non-interactive install gcc git rpm-build sudo && \
+    zypper --gpg-auto-import-keys -n --non-interactive install gcc git make rpm-build sudo \
+        pkg-config bash-completion bash-completion-devel && \
     zypper clean
 
 RUN echo -e "export PATH=/opt/go/bin:$PATH\nexport GOPATH=/opt/gopath" >> /etc/profile.d/golang.sh

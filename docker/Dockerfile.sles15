@@ -25,7 +25,10 @@ RUN curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | 
 
 RUN cd /opt/opensvc && GOPATH=/opt/gopath /opt/go/bin/go get ./cmd/om ./cmd/ox
 
-FROM registry.suse.com/suse/sle15
+# SP5 has glibc 2.31: the packages also install on SP3, SP4 and the newer
+# SPs. Keep a tagged image: an untagged one follows the latest SP and its
+# glibc (SP7: 2.38, the packages then require GLIBC_2.34).
+FROM registry.suse.com/bci/bci-base:15.5
 
 COPY --from=builder /opt/opensvc /opt/opensvc
 
@@ -40,7 +43,8 @@ COPY --from=builder /opt/cyclonedx /usr/bin/cyclonedx
 COPY --from=builder /opt/syft/syft /usr/bin/syft
 
 RUN zypper --gpg-auto-import-keys refresh && \
-    zypper --gpg-auto-import-keys -n --non-interactive install gcc git rpm-build rpmlint sudo && \
+    zypper --gpg-auto-import-keys -n --non-interactive install gcc git make rpm-build rpmlint sudo \
+        pkg-config bash-completion bash-completion-devel && \
     zypper clean
 
 RUN echo -e "export PATH=/opt/go/bin:$PATH\nexport GOPATH=/opt/gopath" >> /etc/profile.d/golang.sh
