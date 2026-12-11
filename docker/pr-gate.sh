@@ -25,7 +25,7 @@
 #
 # usage: pr-gate.sh <pull request number>
 # env:
-#   GH_TOKEN         github token, avoids the anonymous api rate limit
+#   GH_TOKEN         github token of a member of the organization (required)
 #   PR_APPROVED_SHA  head commit id of an approved pull request
 #   PR_GATE_REPO     default opensvc/om3
 #   PR_GATE_API      default https://api.github.com
@@ -71,8 +71,15 @@ function approving_comments() {
 			(.body // "" | split("\n") | map(sub("\r$"; "") | test("^/build[ \t]+" + $sha + "[ \t]*$")) | any)) | .user.login'
 }
 
-AUTH=()
-[[ -n ${GH_TOKEN:-} ]] && AUTH=(-H "Authorization: Bearer ${GH_TOKEN}")
+# Most members of the organization have a private membership: github
+# reports them as MEMBER only to a token of a member, and as CONTRIBUTOR
+# to an anonymous request. Without a token, their pull requests would be
+# refused as outside ones: refuse the build with the real reason instead.
+[[ -n ${GH_TOKEN:-} ]] || {
+	echo "$0: GH_TOKEN is not set: the private members of the organization would look like outside contributors, build refused" >&2
+	exit 1
+}
+AUTH=(-H "Authorization: Bearer ${GH_TOKEN}")
 
 JSON=$(curl -sS -f -m 30 "${AUTH[@]}" -H "Accept: application/vnd.github+json" \
 	"$API/repos/$REPO/pulls/$PR") || {

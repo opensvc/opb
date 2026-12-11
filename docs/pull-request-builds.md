@@ -124,8 +124,8 @@ docker/pr-gate.sh: head commit approved by PR_APPROVED_SHA
 1. `docker/rundeck-pkg.sh` runs `docker/pr-gate.sh <number>` on the build
    host, before the build container, for any `CODE=pull/<number>`.
 2. `pr-gate.sh` reads the pull request, its reviews and its comments with
-   the GitHub API, using the `GH_TOKEN` of the build host. The token
-   never enters the build container. It prints the head commit id when
+   the GitHub API, using the `GH_TOKEN` of the build host (see "The
+   GitHub token"). The token never enters the build container. It prints the head commit id when
    the build is allowed, and fails otherwise.
 3. `rundeck-pkg.sh` passes this head commit id to the container as
    `OSVC_PR_HEAD_SHA`.
@@ -170,10 +170,38 @@ GH_TOKEN=... docker/pr-gate.sh <number>; echo rc=$?
 
 | variable          | default                  | use                                  |
 |-------------------|--------------------------|--------------------------------------|
-| `GH_TOKEN`        | (unset)                  | GitHub token, avoids the anonymous API rate limit (60 requests an hour) |
+| `GH_TOKEN`        | (required)               | GitHub token of a member of the organization, see "The GitHub token" |
 | `PR_APPROVED_SHA` | (unset)                  | head commit approved by an operator  |
 | `PR_GATE_REPO`    | `opensvc/om3`            | repository of the pull requests      |
 | `PR_GATE_API`     | `https://api.github.com` | GitHub API url (tests)               |
+
+### The GitHub token
+
+`pr-gate.sh` needs `GH_TOKEN`, the token of a **member of the
+organization**. On the build host, it is the token of `opensvc-user`,
+set in `~builder/.bashrc`.
+
+Most members of the organization have a private membership. GitHub
+reports a member as `MEMBER` only to a token of another member, and as
+`CONTRIBUTOR` to an anonymous request or to the token of an outsider.
+With such a token, the pull requests of the members would be refused as
+outside ones.
+
+So:
+
+- without `GH_TOKEN`, every pull request build is refused with
+  `GH_TOKEN is not set: the private members of the organization would
+  look like outside contributors`.
+- with an expired or revoked token, GitHub answers 401 and every pull
+  request build is refused with `unable to read pull request ...`.
+- with the token of an account that is not a member, the pull requests
+  of the members with a private membership are refused as outside ones.
+  Check with `GH_TOKEN=... docker/pr-gate.sh <number of a pull request of
+  a member>`: the log must say `(MEMBER)`.
+
+A member can also make their membership public (organization page,
+"People", "Organization visibility"): GitHub then reports them as
+`MEMBER` to everybody.
 
 ### Manual builds
 
