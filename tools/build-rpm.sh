@@ -68,7 +68,9 @@ $(echo ${DESCRIPTIONSRV}|fold -s)
 %package server
 Summary: $SUMMARYSRV
 Provides: /usr/bin/%{osvc_server_binary_name}
-Provides: opensvc
+# Obsoletes alone replaces the opensvc v2 package. No "Provides: opensvc":
+# dnf, yum and zypper remove match provides, so "dnf remove opensvc" would
+# remove opensvc-server, and no package requires opensvc
 Obsoletes: opensvc < 2.2
 Requires: nftables
 %{?el8:Recommends: sg3-utils, bash-completion, opensvc-client, opensvc-webapp}
