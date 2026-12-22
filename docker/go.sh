@@ -15,7 +15,7 @@ echo '------------------------------------'
 
 OSVC_GITREPO_URL="${OSVC_GITREPO_URL:-https://github.com/opensvc/om3.git}"
 WEBAPP_GITREPO_URL="${WEBAPP_GITREPO_URL:-https://github.com/opensvc/om3-webapp.git}"
-OSVC_GOLANG_URL="${OSVC_GOLANG_URL:-https://go.dev/dl/go1.26.4.linux-amd64.tar.gz}"
+OSVC_GOLANG_URL="${OSVC_GOLANG_URL:-https://go.dev/dl/go1.27.5.linux-amd64.tar.gz}"
 OSVC_CYCLONEDX_VERSION="${OSVC_CYCLONEDX_VERSION:-v0.30.0}"
 REDHAT_ORG_ID="${REDHAT_ORG_ID:-1234567}"
 REDHAT_ACT_KEY="${REDHAT_ACT_KEY:-my_secret_activation_key}"
